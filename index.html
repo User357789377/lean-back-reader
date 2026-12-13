@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lean-Back Reader · 适合躺在椅背上看的暖光阅读器</title>
+  <style>
+    :root {
+      /* 主题 1：暖羊皮纸（默认） */
+      --bg-outer: #EAE1D2;
+      --bg-paper: #F9F4EA;
+      --bg-panel: #F3EBDC;
+      --bg-hover: #E7DCC8;
+      --bg-code: #EFE7D8;
+      --bg-quote: #F2E9D8;
+      --text-main: #2A211B;
+      --text-secondary: #68584B;
+      --text-muted: #8E7D6E;
+      --accent: #B8542A;
+      --accent-soft: rgba(184, 84, 42, 0.12);
+      --border: #DDD2C0;
+      --shadow: 0 10px 36px rgba(58, 40, 24, 0.08);
+
+      /* 可调排版变量 */
+      --font-size: 25px;
+      --line-height: 1.85;
+      --content-width: 860px;
+      --font-weight: 450;
+      --font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    [data-theme="latte"] {
+      /* 主题 2：奶油拿铁（更低眩光） */
+      --bg-outer: #E2D7C5;
+      --bg-paper: #EFE7DA;
+      --bg-panel: #E7DEC9;
+      --bg-hover: #DCD0BA;
+      --bg-code: #E5DAC6;
+      --bg-quote: #E7DCC8;
+      --text-main: #30261F;
+      --text-secondary: #6A5B4E;
+      --text-muted: #8C7C6E;
+      --accent: #9F4E2B;
+      --accent-soft: rgba(159, 78, 43, 0.13);
+      --border: #D2C4AE;
+      --shadow: 0 10px 32px rgba(48, 34, 20, 0.09);
+    }
+
+    [data-theme="night"] {
+      /* 主题 3：深夜暖灯 */
+      --bg-outer: #181411;
+      --bg-paper: #221D19;
+      --bg-panel: #2B241F;
+      --bg-hover: #362E28;
+      --bg-code: #2D2620;
+      --bg-quote: #2A231E;
+      --text-main: #EAE0D2;
+      --text-secondary: #B7A898;
+      --text-muted: #8B7D6F;
+      --accent: #DE8A5B;
+      --accent-soft: rgba(222, 138, 91, 0.16);
+      --border: #3B322B;
+      --shadow: 0 12px 40px rgba(0, 0, 0, 0.42);
+    }
+
+    [data-font="serif"] {
+      --font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg-outer);
+      color: var(--text-main);
+      font-family: var(--font-family);
+      transition: background 0.25s ease, color 0.25s ease;
+      -webkit-font-smoothing: auto;
+    }
+
+    /* 顶部阅读进度条 */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3.5px;
+      width: 0%;
+      background: var(--accent);
+      z-index: 200;
+      transition: width 0.1s linear;
+    }
+
+    /* 顶部控制栏 */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    body.zen-mode .toolbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .zen-exit-btn {
+      position: fixed;
+      top: 14px;
+      right: 18px;
+      z-index: 150;
+      display: none;
+      background: var(--bg-panel);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      opacity: 0.75;
+      transition: opacity 0.2s ease, background 0.2s ease;
+    }
+
+    .zen-exit-btn:hover {
+      opacity: 1;
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    body.zen-mode .zen-exit-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-paper);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFF9F3;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent);
+      filter: brightness(1.06);
+    }
+
+    .btn-active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .control-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .control-pill input[type="range"] {
+      width: 82px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .control-val {
+      min-width: 36px;
+      text-align: right;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .theme-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      background: var(--bg-paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .theme-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .theme-dot:hover {
+      transform: scale(1.12);
+    }
+
+    .theme-dot.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .dot-parchment { background: #F9F4EA; }
+    .dot-latte { background: #E7DAC4; }
+    .dot-night { background: #26201C; }
+
+    /* 主体布局：为带鱼屏优化的左侧大纲 + 居中纸张 */
+    .workspace {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 28px;
+      padding: 28px 28px 80px;
+      max-width: 100%;
+    }
+
+    /* 左侧目录 */
+    .toc-sidebar {
+      position: sticky;
+      top: 76px;
+      width: 260px;
+      flex-shrink: 0;
+      max-height: calc(100vh - 104px);
+      overflow-y: auto;
+      background: var(--bg-paper);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 16px;
+      box-shadow: var(--shadow);
+      transition: opacity 0.2s ease;
+    }
+
+    body.zen-mode .toc-sidebar {
+      top: 24px;
+      max-height: calc(100vh - 48px);
+    }
+
+    .toc-sidebar.hidden {
+      display: none;
+    }
+
+    .toc-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0 0 12px 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .toc-link {
+      display: block;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.45;
+      padding: 6px 10px;
+      border-radius: 8px;
+      transition: background 0.15s ease, color 0.15s ease;
+      word-break: break-word;
+    }
+
+    .toc-link:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    .toc-link.level-2 { padding-left: 10px; font-weight: 600; }
+    .toc-link.level-3 { padding-left: 22px; font-size: 13.5px; }
+    .toc-link.level-4 { padding-left: 34px; font-size: 13px; color: var(--text-muted); }
+
+    .toc-empty {
+      font-size: 13px;
+      color: var(--text-muted);
+      padding: 4px;
+      line-height: 1.6;
+    }
+
+    /* 纸张阅读区 */
+    .paper {
+      width: min(var(--content-width), 100%);
+      background: var(--bg-paper);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: clamp(28px, 4vw, 56px) clamp(26px, 5vw, 68px);
+      box-shadow: var(--shadow);
+      transition: width 0.2s ease, background 0.25s ease;
+    }
+
+    /* 带鱼屏双栏书页模式 */
+    body.dual-column .paper {
+      width: min(calc(var(--content-width) * 1.72), 92vw);
+    }
+
+    body.dual-column .article {
+      column-count: 2;
+      column-gap: 64px;
+      column-rule: 1px solid var(--border);
+    }
+
+    body.dual-column .article h1,
+    body.dual-column .article pre,
+    body.dual-column .article table {
+      break-inside: avoid;
+    }
+
+    body.dual-column .article h2,
+    body.dual-column .article h3 {
+      break-after: avoid;
+    }
+
+    /* 元信息条 */
+    .meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 18px;
+      margin-bottom: 26px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* 正文排版 */
+    .article {
+      font-size: var(--font-size);
+      line-height: var(--line-height);
+      font-weight: var(--font-weight);
+      color: var(--text-main);
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .article > :first-child {
+      margin-top: 0;
+    }
+
+    .article h1, .article h2, .article h3, .article h4 {
+      color: var(--text-main);
+      font-weight: 700;
+      line-height: 1.38;
+      letter-spacing: -0.01em;
+      scroll-margin-top: 84px;
+    }
+
+    .article h1 {
+      font-size: 1.55em;
+      margin: 0.2em 0 0.8em;
+      padding-bottom: 0.35em;
+      border-bottom: 2px solid var(--accent-soft);
+    }
+
+    .article h2 {
+      font-size: 1.32em;
+      margin: 1.6em 0 0.65em;
+      padding-left: 14px;
+      border-left: 4px solid var(--accent);
+    }
+
+    .article h3 {
+      font-size: 1.15em;
+      margin: 1.35em 0 0.5em;
+      color: var(--accent);
+    }
+
+    .article h4 {
+      font-size: 1.05em;
+      margin: 1.15em 0 0.45em;
+    }
+
+    .article p {
+      margin: 0 0 1.05em;
+    }
+
+    .article strong {
+      font-weight: 700;
+      color: var(--text-main);
+      background: linear-gradient(transparent 72%, var(--accent-soft) 72%);
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+
+    .article em {
+      font-style: italic;
+      color: var(--text-secondary);
+    }
+
+    .article ul, .article ol {
+      margin: 0 0 1.1em;
+      padding-left: 1.5em;
+    }
+
+    .article li {
+      margin-bottom: 0.48em;
+    }
+
+    .article li::marker {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .article blockquote {
+      margin: 1.25em 0;
+      padding: 0.85em 1.2em;
+      background: var(--bg-quote);
+      border-left: 4px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      color: var(--text-secondary);
+    }
+
+    .article blockquote p:last-child {
+      margin-bottom: 0;
+    }
+
+    .article hr {
+      border: none;
+      height: 1px;
+      background: var(--border);
+      margin: 1.8em 0;
+    }
+
+    .article a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .article code {
+      font-family: ui-monospace, "SF Mono", Menlo, Monaco, monospace;
+      font-size: 0.84em;
+      background: var(--bg-code);
+      padding: 0.12em 0.4em;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .article pre {
+      margin: 1.2em 0;
+      padding: 1em 1.2em;
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow-x: auto;
+      line-height: 1.55;
+    }
+
+    .article pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 0.78em;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 1.3em 0;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .article table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88em;
+      line-height: 1.55;
+    }
+
+    .article th {
+      background: var(--bg-panel);
+      color: var(--text-main);
+      font-weight: 700;
+      text-align: left;
+      padding: 0.7em 0.9em;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .article td {
+      padding: 0.65em 0.9em;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .article tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* 手动粘贴 / 编辑弹窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 18, 12, 0.48);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 300;
+      padding: 20px;
+      backdrop-filter: blur(3px);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: min(760px, 100%);
+      background: var(--bg-paper);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--text-main);
+    }
+
+    .modal textarea {
+      width: 100%;
+      height: 320px;
+      resize: vertical;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      font-family: ui-monospace, "SF Mono", Menlo, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      padding: 14px;
+      outline: none;
+    }
+
+    .modal textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .hint-text {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* 日志查看弹窗 */
+    .log-modal {
+      width: min(860px, 100%);
+      max-height: 82vh;
+    }
+
+    .log-body {
+      display: flex;
+      gap: 16px;
+      min-height: 360px;
+      max-height: 58vh;
+      overflow: hidden;
+    }
+
+    .log-dates {
+      width: 170px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--border);
+      padding-right: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .log-date-btn {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 8px 10px;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .log-date-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    .log-date-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .log-entries {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-right: 4px;
+    }
+
+    .log-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .log-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .log-card-preview {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text-main);
+      white-space: pre-wrap;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .log-badge {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-paper);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .log-badge.synced {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    @media (max-width: 680px) {
+      .log-body {
+        flex-direction: column;
+      }
+      .log-dates {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding-right: 0;
+        padding-bottom: 10px;
+        flex-direction: row;
+        overflow-x: auto;
+      }
+      .log-date-btn {
+        width: auto;
+        white-space: nowrap;
+        gap: 6px;
+      }
+    }
+
+    /* 轻提示 Toast */
+    .toast {
+      position: fixed;
+      bottom: 26px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text-main);
+      color: var(--bg-paper);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 400;
+      box-shadow: var(--shadow);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 窄窗口自适应（方便把窗口缩成半屏/侧边贴在 Gemini 旁边） */
+    @media (max-width: 1120px) {
+      .toc-sidebar {
+        display: none !important;
+      }
+      body.dual-column .article {
+        column-count: 1;
+      }
+      body.dual-column .paper {
+        width: min(var(--content-width), 100%);
+      }
+    }
+
+    @media (max-width: 680px) {
+      .workspace {
+        padding: 14px 10px 60px;
+      }
+      .paper {
+        border-radius: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+
+  <button class="zen-exit-btn" id="exitZenBtn" title="退出纯净模式 (H)">显示工具栏</button>
+
+  <header class="toolbar" id="toolbar">
+    <div class="toolbar-group">
+      <button class="btn btn-primary" id="pasteBtn" title="读取剪贴板里的 Gemini 回复 (或直接按 Cmd+V)">
+        📋 粘贴并阅读
+      </button>
+      <button class="btn" id="editBtn" title="手动粘贴或查看原文">
+        ✏️ 原文
+      </button>
+      <button class="btn" id="tocToggleBtn" title="显示或隐藏左侧目录 (O)">
+        📑 目录
+      </button>
+      <button class="btn" id="columnToggleBtn" title="带鱼屏宽窗口下切换单栏/双栏书页">
+        📖 双栏
+      </button>
+      <button class="btn" id="logDirBtn" title="选择一个本地文件夹，之后每次粘贴都会自动追加写入 YYYY-MM-DD.txt">
+        📁 绑定日志目录
+      </button>
+      <button class="btn" id="logViewBtn" title="查看按日期整理的阅读日志或导出 .txt">
+        📜 日志
+      </button>
+    </div>
+
+    <div class="toolbar-group">
+      <label class="control-pill" title="调节字号（快捷键 + / -）">
+        字号
+        <input type="range" id="fontSizeRange" min="18" max="40" step="1" value="25" />
+        <span class="control-val" id="fontSizeVal">25px</span>
+      </label>
+
+      <label class="control-pill" title="调节行距">
+        行距
+        <input type="range" id="lineHeightRange" min="1.5" max="2.2" step="0.05" value="1.85" />
+        <span class="control-val" id="lineHeightVal">1.85</span>
+      </label>
+
+      <label class="control-pill" title="调节单栏纸张宽度（带鱼屏推荐 780–1050px）">
+        栏宽
+        <input type="range" id="widthRange" min="640" max="1280" step="20" value="860" />
+        <span class="control-val" id="widthVal">860</span>
+      </label>
+
+      <button class="btn" id="fontToggleBtn" title="切换黑体 / 宋体">黑体</button>
+
+      <div class="theme-dots" title="切换暖色护眼主题 (T)">
+        <button class="theme-dot dot-parchment active" data-theme-set="parchment" aria-label="暖羊皮纸"></button>
+        <button class="theme-dot dot-latte" data-theme-set="latte" aria-label="奶油拿铁"></button>
+        <button class="theme-dot dot-night" data-theme-set="night" aria-label="深夜暖灯"></button>
+      </div>
+
+      <button class="btn" id="zenBtn" title="隐藏工具栏，纯净阅读 (H)">
+        ✨ 纯净
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="toc-sidebar" id="tocSidebar">
+      <div class="toc-title">
+        <span>文章目录</span>
+      </div>
+      <ul class="toc-list" id="tocList"></ul>
+    </aside>
+
+    <section class="paper">
+      <div class="meta-bar">
+        <span id="metaStats">准备就绪 · 按 Cmd / Ctrl + V 直接贴入长文</span>
+        <span id="metaHint">快捷键：+ / - 调字号 · T 换主题 · H 纯净模式</span>
+      </div>
+      <article class="article" id="article"></article>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>粘贴要阅读的内容</h3>
+        <button class="btn" id="closeModalBtn">关闭</button>
+      </div>
+      <textarea id="rawInput" placeholder="在这里粘贴从 Gemini / ChatGPT / Claude 或任意地方复制的 Markdown 文本..."></textarea>
+      <div class="modal-footer">
+        <span class="hint-text">提示：平时无需打开这里，在阅读页面直接按 Cmd + V 就能秒渲染</span>
+        <div class="toolbar-group">
+          <button class="btn" id="clearBtn">清空</button>
+          <button class="btn btn-primary" id="applyBtn">开始阅读</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="logModalBackdrop">
+    <div class="modal log-modal">
+      <div class="modal-header">
+        <h3>按日期归档日志</h3>
+        <div class="toolbar-group">
+          <button class="btn" id="exportDayBtn">⬇️ 导出当天 .txt</button>
+          <button class="btn" id="closeLogModalBtn">关闭</button>
+        </div>
+      </div>
+      <div class="hint-text" id="logDirStatus">尚未绑定本地文件夹（内容已自动按日期暂存在浏览器里，绑定后可自动写入本地 YYYY-MM-DD.txt）</div>
+      <div class="log-body">
+        <div class="log-dates" id="logDatesList"></div>
+        <div class="log-entries" id="logEntriesList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DEFAULT_SAMPLE = `# Lean-Back Reader · 适合躺在椅背上看的阅读器
+
+现在就可以往椅背上一靠，离屏幕远一点，试试这个字号舒不舒服 ✨
+
+## 为什么做这个小工具？
+
+平时用 Gemini / ChatGPT / Claude 看长回复、读长文章时，往工学椅背上一靠，离屏幕稍远就觉得字太小、排版太挤；单靠浏览器 \`Cmd +\` 放大又容易把整个界面撑变形。
+
+这个零依赖的单文件暖光阅读器，就是为了让你**舒服地躺在椅背上读长文**而生的。
+
+## 怎么使用？
+
+1. 在 Gemini 或任意地方复制一段 Markdown / 长文。
+2. 切回这个页面，**直接按 \`Cmd + V\`**（Windows 按 \`Ctrl + V\`，或点左上角 **📋 粘贴并阅读**）。
+3. 标题、加粗、列表、引用、代码块和表格都会瞬间变成暖色大字排版。
+
+## 为「靠背远距离阅读」做的小贴心
+
+* **远距离超大字号**：默认就是 \`25px\` 有分量感的字体，滑块最高可拉到 **40px**；靠在椅背上按键盘 \`+\` / \`-\` 就能随时调大小。
+* **三套暖色护眼主题**：**暖羊皮纸 / 奶油拿铁 / 深夜暖灯**，柔和对比不刺眼，按 \`T\` 一键切换。
+* **不挑屏幕，带鱼屏更爽**：默认居中纸张避免视线左右大幅扫视，左侧自动生成大纲目录；宽屏/带鱼屏还可以点 **📖 双栏** 像摊开大杂志一样看，缩成半屏窗口时目录会自动收起。
+* **按日期自动归档日志**：每次贴入的内容都会按日期自动记录（覆盖也不会丢）；Chrome / Edge / Arc 支持绑定本地文件夹自动写入 \`YYYY-MM-DD.txt\`，Safari 也可随时导出或配合 macOS 快捷指令存入备忘录。
+
+| 快捷键 | 功能 |
+| :--- | :--- |
+| \`Cmd / Ctrl + V\` | 直接粘贴并渲染新内容 |
+| \`+\` / \`-\` | 放大 / 缩小字号 |
+| \`T\` | 切换暖色护眼主题 |
+| \`O\` | 显示 / 隐藏左侧目录 |
+| \`H\` | 进入 / 退出纯净阅读模式 |
+`;
+
+    const STORAGE_KEY_PREFS = 'warm_reader_prefs_v1';
+    const STORAGE_KEY_CONTENT = 'warm_reader_content_v1';
+    const STORAGE_KEY_LOGS = 'warm_reader_logs_v1';
+    const IDB_NAME = 'warm_reader_fs_db_v1';
+    const IDB_STORE = 'handles';
+
+    const state = {
+      fontSize: 25,
+      lineHeight: 1.85,
+      contentWidth: 860,
+      theme: 'parchment',
+      font: 'sans',
+      showToc: true,
+      dualColumn: false,
+      zenMode: false,
+      markdown: DEFAULT_SAMPLE
+    };
+
+    const logState = {
+      dirHandle: null,
+      dirAuthorized: false,
+      logsByDate: {},
+      selectedDate: null,
+      lastLoggedText: '',
+      lastLoggedAt: 0
+    };
+
+    const els = {
+      article: document.getElementById('article'),
+      tocList: document.getElementById('tocList'),
+      tocSidebar: document.getElementById('tocSidebar'),
+      tocToggleBtn: document.getElementById('tocToggleBtn'),
+      columnToggleBtn: document.getElementById('columnToggleBtn'),
+      logDirBtn: document.getElementById('logDirBtn'),
+      logViewBtn: document.getElementById('logViewBtn'),
+      logModalBackdrop: document.getElementById('logModalBackdrop'),
+      closeLogModalBtn: document.getElementById('closeLogModalBtn'),
+      exportDayBtn: document.getElementById('exportDayBtn'),
+      logDirStatus: document.getElementById('logDirStatus'),
+      logDatesList: document.getElementById('logDatesList'),
+      logEntriesList: document.getElementById('logEntriesList'),
+      fontSizeRange: document.getElementById('fontSizeRange'),
+      fontSizeVal: document.getElementById('fontSizeVal'),
+      lineHeightRange: document.getElementById('lineHeightRange'),
+      lineHeightVal: document.getElementById('lineHeightVal'),
+      widthRange: document.getElementById('widthRange'),
+      widthVal: document.getElementById('widthVal'),
+      fontToggleBtn: document.getElementById('fontToggleBtn'),
+      zenBtn: document.getElementById('zenBtn'),
+      exitZenBtn: document.getElementById('exitZenBtn'),
+      pasteBtn: document.getElementById('pasteBtn'),
+      editBtn: document.getElementById('editBtn'),
+      modalBackdrop: document.getElementById('modalBackdrop'),
+      closeModalBtn: document.getElementById('closeModalBtn'),
+      rawInput: document.getElementById('rawInput'),
+      applyBtn: document.getElementById('applyBtn'),
+      clearBtn: document.getElementById('clearBtn'),
+      metaStats: document.getElementById('metaStats'),
+      progressBar: document.getElementById('progressBar'),
+      toast: document.getElementById('toast'),
+      themeDots: document.querySelectorAll('[data-theme-set]')
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2200);
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function parseInline(text) {
+      const codeSpans = [];
+      let s = escapeHtml(text);
+
+      // 先提取行内代码，避免内部符号被二次解析
+      s = s.replace(/`([^`]+)`/g, (_, code) => {
+        const idx = codeSpans.length;
+        codeSpans.push(`<code>${code}</code>`);
+        return `@@CODE_${idx}@@`;
+      });
+
+      // 链接 [text](url)
+      s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+
+      // 粗斜体 / 粗体 / 斜体 / 删除线
+      s = s.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
+      s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      s = s.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+      s = s.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+      s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+
+      // 还原行内代码
+      s = s.replace(/@@CODE_(\d+)@@/g, (_, idx) => codeSpans[Number(idx)]);
+      return s;
+    }
+
+    function parseMarkdown(md) {
+      const lines = md.replace(/\r\n/g, '\n').split('\n');
+      const html = [];
+      const headings = [];
+      let i = 0;
+
+      const isTableSeparator = (line) => /^\s*\|?(\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$/.test(line);
+      const splitTableRow = (line) => {
+        let trimmed = line.trim();
+        if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
+        if (trimmed.endsWith('|')) trimmed = trimmed.slice(0, -1);
+        return trimmed.split('|').map(cell => cell.trim());
+      };
+
+      while (i < lines.length) {
+        const line = lines[i];
+
+        // 空行
+        if (/^\s*$/.test(line)) {
+          i++;
+          continue;
+        }
+
+        // 代码块 ```
+        const fenceMatch = line.match(/^\s*```(\w*)\s*$/);
+        if (fenceMatch) {
+          const codeLines = [];
+          i++;
+          while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) {
+            codeLines.push(lines[i]);
+            i++;
+          }
+          if (i < lines.length) i++;
+          html.push(`<pre><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
+          continue;
+        }
+
+        // 分割线
+        if (/^\s*([-*_])\s*\1\s*\1[\s\-*_]*$/.test(line)) {
+          html.push('<hr />');
+          i++;
+          continue;
+        }
+
+        // 标题
+        const headingMatch = line.match(/^\s*(#{1,6})\s+(.+?)\s*#*$/);
+        if (headingMatch) {
+          const level = headingMatch[1].length;
+          const rawText = headingMatch[2].trim();
+          const cleanText = rawText.replace(/\*\*/g, '').replace(/`/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+          const id = `sec-${headings.length + 1}`;
+          if (level <= 4) {
+            headings.push({ level, text: cleanText, id });
+          }
+          html.push(`<h${level} id="${id}">${parseInline(rawText)}</h${level}>`);
+          i++;
+          continue;
+        }
+
+        // 表格
+        if (line.includes('|') && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
+          const headers = splitTableRow(line);
+          i += 2;
+          const rows = [];
+          while (i < lines.length && lines[i].includes('|') && !/^\s*$/.test(lines[i])) {
+            rows.push(splitTableRow(lines[i]));
+            i++;
+          }
+          let tbl = '<div class="table-wrap"><table><thead><tr>';
+          headers.forEach(h => { tbl += `<th>${parseInline(h)}</th>`; });
+          tbl += '</tr></thead><tbody>';
+          rows.forEach(r => {
+            tbl += '<tr>';
+            headers.forEach((_, idx) => {
+              tbl += `<td>${parseInline(r[idx] || '')}</td>`;
+            });
+            tbl += '</tr>';
+          });
+          tbl += '</tbody></table></div>';
+          html.push(tbl);
+          continue;
+        }
+
+        // 引用块
+        if (/^\s*>\s?/.test(line)) {
+          const quoteLines = [];
+          while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+            quoteLines.push(lines[i].replace(/^\s*>\s?/, ''));
+            i++;
+          }
+          const inner = parseMarkdown(quoteLines.join('\n')).html;
+          html.push(`<blockquote>${inner}</blockquote>`);
+          continue;
+        }
+
+        // 列表（支持无序/有序及多级缩进）
+        if (/^\s*([-*+]|\d+\.)\s+/.test(line)) {
+          const listStack = [];
+          const closeAllLists = () => {
+            while (listStack.length > 0) {
+              const last = listStack.pop();
+              html.push(`</li></${last.type}>`);
+            }
+          };
+
+          while (i < lines.length && /^\s*([-*+]|\d+\.)\s+/.test(lines[i])) {
+            const m = lines[i].match(/^(\s*)([-*+]|\d+\.)\s+(.*)$/);
+            const indent = m[1].replace(/\t/g, '  ').length;
+            const type = /^\d+\./.test(m[2]) ? 'ol' : 'ul';
+            let content = m[3];
+
+            // 收集紧跟的续行段落
+            while (
+              i + 1 < lines.length &&
+              !/^\s*$/.test(lines[i + 1]) &&
+              !/^\s*([-*+]|\d+\.)\s+/.test(lines[i + 1]) &&
+              !/^\s*(#{1,6}\s|```|>\s?)/.test(lines[i + 1]) &&
+              /^\s{2,}/.test(lines[i + 1])
+            ) {
+              i++;
+              content += ' ' + lines[i].trim();
+            }
+
+            if (listStack.length === 0) {
+              listStack.push({ indent, type });
+              html.push(`<${type}><li>${parseInline(content)}`);
+            } else {
+              let top = listStack[listStack.length - 1];
+              if (indent > top.indent) {
+                listStack.push({ indent, type });
+                html.push(`<${type}><li>${parseInline(content)}`);
+              } else {
+                while (listStack.length > 1 && indent < listStack[listStack.length - 1].indent) {
+                  const popped = listStack.pop();
+                  html.push(`</li></${popped.type}>`);
+                }
+                top = listStack[listStack.length - 1];
+                if (top.type !== type) {
+                  listStack.pop();
+                  html.push(`</li></${top.type}>`);
+                  listStack.push({ indent, type });
+                  html.push(`<${type}><li>${parseInline(content)}`);
+                } else {
+                  html.push(`</li><li>${parseInline(content)}`);
+                }
+              }
+            }
+            i++;
+          }
+          closeAllLists();
+          continue;
+        }
+
+        // 普通段落
+        const paraLines = [];
+        while (
+          i < lines.length &&
+          !/^\s*$/.test(lines[i]) &&
+          !/^\s*(#{1,6}\s|```|>\s?|([-*+]|\d+\.)\s+|([-*_])\s*\1\s*\1[\s\-*_]*$)/.test(lines[i])
+        ) {
+          if (lines[i].includes('|') && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
+            break;
+          }
+          paraLines.push(lines[i].trim());
+          i++;
+        }
+        html.push(`<p>${paraLines.map(parseInline).join('<br />')}</p>`);
+      }
+
+      return { html: html.join('\n'), headings };
+    }
+
+    function renderContent(md, { save = true, scrollTop = false } = {}) {
+      const text = (md || '').trim() || DEFAULT_SAMPLE;
+      state.markdown = text;
+
+      const { html, headings } = parseMarkdown(text);
+      els.article.innerHTML = html;
+
+      // 渲染目录
+      els.tocList.innerHTML = '';
+      if (headings.length === 0) {
+        els.tocList.innerHTML = '<li class="toc-empty">当前内容没有分节标题，可直接专心阅读～</li>';
+      } else {
+        headings.forEach(h => {
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          a.href = `#${h.id}`;
+          a.textContent = h.text;
+          a.className = `toc-link level-${Math.min(Math.max(h.level, 2), 4)}`;
+          li.appendChild(a);
+          els.tocList.appendChild(li);
+        });
+      }
+
+      // 统计字数和阅读时间
+      const charCount = text.replace(/\s+/g, '').length;
+      const readMin = Math.max(1, Math.round(charCount / 420));
+      els.metaStats.textContent = `约 ${charCount.toLocaleString()} 字 · 预计阅读 ${readMin} 分钟`;
+
+      if (save) {
+        try { localStorage.setItem(STORAGE_KEY_CONTENT, text); } catch (_) {}
+      }
+      if (scrollTop) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      updateProgress();
+    }
+
+    function applyPrefs() {
+      const root = document.documentElement;
+      root.style.setProperty('--font-size', `${state.fontSize}px`);
+      root.style.setProperty('--line-height', String(state.lineHeight));
+      root.style.setProperty('--content-width', `${state.contentWidth}px`);
+
+      if (state.theme === 'parchment') {
+        root.removeAttribute('data-theme');
+      } else {
+        root.setAttribute('data-theme', state.theme);
+      }
+
+      if (state.font === 'serif') {
+        root.setAttribute('data-font', 'serif');
+        els.fontToggleBtn.textContent = '宋体';
+      } else {
+        root.removeAttribute('data-font');
+        els.fontToggleBtn.textContent = '黑体';
+      }
+
+      els.fontSizeRange.value = state.fontSize;
+      els.fontSizeVal.textContent = `${state.fontSize}px`;
+      els.lineHeightRange.value = state.lineHeight;
+      els.lineHeightVal.textContent = Number(state.lineHeight).toFixed(2);
+      els.widthRange.value = state.contentWidth;
+      els.widthVal.textContent = `${state.contentWidth}`;
+
+      els.tocSidebar.classList.toggle('hidden', !state.showToc);
+      els.tocToggleBtn.classList.toggle('btn-active', state.showToc);
+
+      document.body.classList.toggle('dual-column', state.dualColumn);
+      els.columnToggleBtn.classList.toggle('btn-active', state.dualColumn);
+
+      document.body.classList.toggle('zen-mode', state.zenMode);
+
+      els.themeDots.forEach(dot => {
+        dot.classList.toggle('active', dot.dataset.themeSet === state.theme);
+      });
+
+      try {
+        const { markdown, ...prefs } = state;
+        localStorage.setItem(STORAGE_KEY_PREFS, JSON.stringify(prefs));
+      } catch (_) {}
+    }
+
+    function loadSaved() {
+      try {
+        const savedPrefs = JSON.parse(localStorage.getItem(STORAGE_KEY_PREFS) || 'null');
+        if (savedPrefs) Object.assign(state, savedPrefs);
+      } catch (_) {}
+
+      try {
+        const savedContent = localStorage.getItem(STORAGE_KEY_CONTENT);
+        if (savedContent && savedContent.trim()) state.markdown = savedContent;
+      } catch (_) {}
+
+      try {
+        const savedLogs = JSON.parse(localStorage.getItem(STORAGE_KEY_LOGS) || '{}');
+        if (savedLogs && typeof savedLogs === 'object') logState.logsByDate = savedLogs;
+      } catch (_) {}
+    }
+
+    // ===== 按日自动归档日志系统 =====
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function getLocalDateParts(date = new Date()) {
+      const y = date.getFullYear();
+      const m = pad2(date.getMonth() + 1);
+      const d = pad2(date.getDate());
+      const hh = pad2(date.getHours());
+      const mm = pad2(date.getMinutes());
+      const ss = pad2(date.getSeconds());
+      return {
+        dateStr: `${y}-${m}-${d}`,
+        timeStr: `${hh}:${mm}:${ss}`
+      };
+    }
+
+    function formatEntryForTxt(entry) {
+      const charCount = entry.text.replace(/\s+/g, '').length;
+      return [
+        '============================================================',
+        `[${entry.date} ${entry.time}]  约 ${charCount.toLocaleString()} 字`,
+        '============================================================',
+        '',
+        entry.text.trim(),
+        '',
+        ''
+      ].join('\n');
+    }
+
+    function saveLogsLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logState.logsByDate));
+      } catch (_) {}
+    }
+
+    function openHandleDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) return reject(new Error('no indexedDB'));
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveDirHandle(handle) {
+      try {
+        const db = await openHandleDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(handle, 'logDir');
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (_) {}
+    }
+
+    async function loadDirHandle() {
+      try {
+        const db = await openHandleDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get('logDir');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function updateLogDirUI() {
+      if (!window.showDirectoryPicker) {
+        els.logDirBtn.textContent = '📁 浏览器导出模式';
+        els.logDirBtn.classList.remove('btn-active');
+        els.logDirStatus.textContent = '当前浏览器不支持直接写本地文件夹（推荐使用 Chrome / Edge / Arc 实现全自动落盘），你仍可在下方一键导出每日 .txt。';
+        return;
+      }
+      if (logState.dirHandle && logState.dirAuthorized) {
+        els.logDirBtn.textContent = `📁 自动记录: ${logState.dirHandle.name}`;
+        els.logDirBtn.classList.add('btn-active');
+        els.logDirStatus.textContent = `已绑定本地文件夹「${logState.dirHandle.name}」：每次贴入内容都会自动追加到当天的 YYYY-MM-DD.txt。`;
+      } else if (logState.dirHandle) {
+        els.logDirBtn.textContent = '📁 恢复自动记录';
+        els.logDirBtn.classList.remove('btn-active');
+        els.logDirStatus.textContent = `上次绑定的文件夹「${logState.dirHandle.name}」需要点一下「恢复自动记录」重新授权（浏览器安全要求），授权后会自动补写未同步记录。`;
+      } else {
+        els.logDirBtn.textContent = '📁 绑定日志目录';
+        els.logDirBtn.classList.remove('btn-active');
+        els.logDirStatus.textContent = '尚未绑定本地文件夹（内容已按日期保存在浏览器内，绑定后每次粘贴会自动写入对应日期的 YYYY-MM-DD.txt）。';
+      }
+    }
+
+    async function appendEntriesToDisk(dateStr, entries) {
+      if (!logState.dirHandle || !logState.dirAuthorized || entries.length === 0) return false;
+      try {
+        const fileName = `${dateStr}.txt`;
+        const fileHandle = await logState.dirHandle.getFileHandle(fileName, { create: true });
+        let existing = '';
+        try {
+          const file = await fileHandle.getFile();
+          existing = await file.text();
+        } catch (_) {}
+        const addition = entries.map(formatEntryForTxt).join('');
+        const writable = await fileHandle.createWritable();
+        await writable.write(existing ? `${existing.replace(/\s*$/, '\n\n')}${addition}` : addition);
+        await writable.close();
+        entries.forEach(e => { e.synced = true; });
+        saveLogsLocal();
+        return true;
+      } catch (err) {
+        console.error('写入日志失败:', err);
+        logState.dirAuthorized = false;
+        updateLogDirUI();
+        return false;
+      }
+    }
+
+    async function syncUnsyncedLogs() {
+      if (!logState.dirHandle || !logState.dirAuthorized) return 0;
+      let syncedCount = 0;
+      const dates = Object.keys(logState.logsByDate).sort();
+      for (const dateStr of dates) {
+        const unsynced = (logState.logsByDate[dateStr] || []).filter(e => !e.synced);
+        if (unsynced.length > 0) {
+          const ok = await appendEntriesToDisk(dateStr, unsynced);
+          if (ok) syncedCount += unsynced.length;
+        }
+      }
+      if (els.logModalBackdrop.classList.contains('open')) {
+        renderLogModal();
+      }
+      return syncedCount;
+    }
+
+    async function recordLog(rawText) {
+      const cleaned = (rawText || '').trim();
+      if (!cleaned || cleaned === DEFAULT_SAMPLE.trim()) return { savedToDisk: false, dateStr: null };
+
+      const now = Date.now();
+      if (cleaned === logState.lastLoggedText && now - logState.lastLoggedAt < 3000) {
+        return { savedToDisk: false, dateStr: null, skipped: true };
+      }
+      logState.lastLoggedText = cleaned;
+      logState.lastLoggedAt = now;
+
+      const { dateStr, timeStr } = getLocalDateParts(new Date(now));
+      const entry = {
+        id: `${now}-${Math.random().toString(36).slice(2, 7)}`,
+        date: dateStr,
+        time: timeStr,
+        text: cleaned,
+        synced: false
+      };
+
+      if (!logState.logsByDate[dateStr]) logState.logsByDate[dateStr] = [];
+      logState.logsByDate[dateStr].push(entry);
+      saveLogsLocal();
+
+      let savedToDisk = false;
+      if (logState.dirHandle && logState.dirAuthorized) {
+        savedToDisk = await appendEntriesToDisk(dateStr, [entry]);
+      }
+
+      if (els.logModalBackdrop.classList.contains('open')) {
+        renderLogModal();
+      }
+      return { savedToDisk, dateStr };
+    }
+
+    async function bindOrRestoreLogDir() {
+      if (!window.showDirectoryPicker) {
+        openLogModal();
+        showToast('当前浏览器请用日志面板里的「导出当天 .txt」');
+        return;
+      }
+      try {
+        // 如果之前绑定过但尚未授权，先尝试直接恢复授权（不用重选文件夹）
+        if (logState.dirHandle && !logState.dirAuthorized) {
+          const perm = await logState.dirHandle.requestPermission({ mode: 'readwrite' });
+          if (perm === 'granted') {
+            logState.dirAuthorized = true;
+            updateLogDirUI();
+            const count = await syncUnsyncedLogs();
+            showToast(count > 0 ? `已恢复自动记录，并补写了 ${count} 条日志 ✨` : `已恢复自动记录（${logState.dirHandle.name}）✨`);
+            return;
+          }
+        }
+        const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        const perm = await handle.requestPermission({ mode: 'readwrite' });
+        if (perm !== 'granted') {
+          showToast('未获得文件夹写入权限');
+          return;
+        }
+        logState.dirHandle = handle;
+        logState.dirAuthorized = true;
+        await saveDirHandle(handle);
+        updateLogDirUI();
+        const count = await syncUnsyncedLogs();
+        showToast(count > 0 ? `已绑定「${handle.name}」，并同步了 ${count} 条日志 ✨` : `已绑定「${handle.name}」，之后贴入会自动存 .txt ✨`);
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        showToast('无法绑定文件夹，可在「📜 日志」里手动导出 .txt');
+      }
+    }
+
+    function downloadDayTxt(dateStr) {
+      const entries = logState.logsByDate[dateStr] || [];
+      if (entries.length === 0) {
+        showToast('这一天还没有记录哦');
+        return;
+      }
+      const content = entries.map(formatEntryForTxt).join('');
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${dateStr}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`已导出 ${dateStr}.txt ✨`);
+    }
+
+    function renderLogModal() {
+      const dates = Object.keys(logState.logsByDate)
+        .filter(d => (logState.logsByDate[d] || []).length > 0)
+        .sort()
+        .reverse();
+
+      els.logDatesList.innerHTML = '';
+      els.logEntriesList.innerHTML = '';
+
+      if (dates.length === 0) {
+        els.logDatesList.innerHTML = '<div class="toc-empty">暂无日期</div>';
+        els.logEntriesList.innerHTML = '<div class="toc-empty">还没有归档记录。只要按 Cmd + V 贴入内容，这里就会按天自动记下来～</div>';
+        logState.selectedDate = null;
+        return;
+      }
+
+      if (!logState.selectedDate || !dates.includes(logState.selectedDate)) {
+        logState.selectedDate = dates[0];
+      }
+
+      dates.forEach(d => {
+        const count = logState.logsByDate[d].length;
+        const btn = document.createElement('button');
+        btn.className = `log-date-btn ${d === logState.selectedDate ? 'active' : ''}`;
+        btn.innerHTML = `<span>${d}</span><span>${count}条</span>`;
+        btn.addEventListener('click', () => {
+          logState.selectedDate = d;
+          renderLogModal();
+        });
+        els.logDatesList.appendChild(btn);
+      });
+
+      const entries = [...(logState.logsByDate[logState.selectedDate] || [])].reverse();
+      entries.forEach(entry => {
+        const card = document.createElement('div');
+        card.className = 'log-card';
+        const charCount = entry.text.replace(/\s+/g, '').length;
+        card.innerHTML = `
+          <div class="log-card-head">
+            <span>🕒 ${entry.time} · 约 ${charCount.toLocaleString()} 字</span>
+            <div class="toolbar-group">
+              <span class="log-badge ${entry.synced ? 'synced' : ''}">${entry.synced ? '已写入 .txt' : '仅浏览器暂存'}</span>
+              <button class="btn" style="padding: 4px 10px; font-size: 12.5px;">重新阅读</button>
+            </div>
+          </div>
+          <div class="log-card-preview"></div>
+        `;
+        card.querySelector('.log-card-preview').textContent = entry.text;
+        card.querySelector('button').addEventListener('click', () => {
+          renderContent(entry.text, { save: true, scrollTop: true });
+          closeLogModal();
+          showToast(`已载入 ${entry.date} ${entry.time} 的记录`);
+        });
+        els.logEntriesList.appendChild(card);
+      });
+    }
+
+    function openLogModal() {
+      updateLogDirUI();
+      renderLogModal();
+      els.logModalBackdrop.classList.add('open');
+    }
+
+    function closeLogModal() {
+      els.logModalBackdrop.classList.remove('open');
+    }
+
+    async function initDirHandle() {
+      if (!window.showDirectoryPicker) {
+        updateLogDirUI();
+        return;
+      }
+      const handle = await loadDirHandle();
+      if (handle) {
+        logState.dirHandle = handle;
+        try {
+          const perm = await handle.queryPermission({ mode: 'readwrite' });
+          logState.dirAuthorized = perm === 'granted';
+        } catch (_) {
+          logState.dirAuthorized = false;
+        }
+      }
+      updateLogDirUI();
+      if (logState.dirAuthorized) {
+        await syncUnsyncedLogs();
+      }
+    }
+
+    function updateProgress() {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+      els.progressBar.style.width = `${pct}%`;
+    }
+
+    function openModal(selectAll = false) {
+      els.rawInput.value = state.markdown === DEFAULT_SAMPLE ? '' : state.markdown;
+      els.modalBackdrop.classList.add('open');
+      setTimeout(() => {
+        els.rawInput.focus();
+        if (selectAll) els.rawInput.select();
+      }, 30);
+    }
+
+    function closeModal() {
+      els.modalBackdrop.classList.remove('open');
+    }
+
+    // 控件事件绑定
+    els.fontSizeRange.addEventListener('input', (e) => {
+      state.fontSize = Number(e.target.value);
+      applyPrefs();
+    });
+
+    els.lineHeightRange.addEventListener('input', (e) => {
+      state.lineHeight = Number(e.target.value);
+      applyPrefs();
+    });
+
+    els.widthRange.addEventListener('input', (e) => {
+      state.contentWidth = Number(e.target.value);
+      applyPrefs();
+    });
+
+    els.fontToggleBtn.addEventListener('click', () => {
+      state.font = state.font === 'sans' ? 'serif' : 'sans';
+      applyPrefs();
+      showToast(state.font === 'serif' ? '已切换为书卷宋体' : '已切换为温润黑体');
+    });
+
+    els.themeDots.forEach(dot => {
+      dot.addEventListener('click', () => {
+        state.theme = dot.dataset.themeSet;
+        applyPrefs();
+      });
+    });
+
+    els.tocToggleBtn.addEventListener('click', () => {
+      state.showToc = !state.showToc;
+      applyPrefs();
+    });
+
+    els.columnToggleBtn.addEventListener('click', () => {
+      state.dualColumn = !state.dualColumn;
+      applyPrefs();
+      showToast(state.dualColumn ? '已开启带鱼屏双栏书页' : '已切回单栏居中');
+    });
+
+    els.zenBtn.addEventListener('click', () => {
+      state.zenMode = true;
+      applyPrefs();
+      showToast('已进入纯净模式，按 H 或点右上角恢复');
+    });
+
+    els.exitZenBtn.addEventListener('click', () => {
+      state.zenMode = false;
+      applyPrefs();
+    });
+
+    els.pasteBtn.addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const text = await navigator.clipboard.readText();
+          if (text && text.trim()) {
+            renderContent(text, { save: true, scrollTop: true });
+            const res = await recordLog(text);
+            showToast(res.savedToDisk ? `已贴入并存入 ${res.dateStr}.txt ✨` : '已贴入并记入今日日志 ✨');
+            return;
+          }
+          showToast('剪贴板是空的，先在 Gemini 点复制哦');
+          return;
+        }
+      } catch (_) {
+        // file:// 协议下部分浏览器会限制主动读取剪贴板，优雅降级到手动粘贴弹窗
+      }
+      openModal();
+      showToast('直接在这里按 Cmd + V 粘贴即可');
+    });
+
+    els.logDirBtn.addEventListener('click', bindOrRestoreLogDir);
+    els.logViewBtn.addEventListener('click', openLogModal);
+    els.closeLogModalBtn.addEventListener('click', closeLogModal);
+    els.logModalBackdrop.addEventListener('click', (e) => {
+      if (e.target === els.logModalBackdrop) closeLogModal();
+    });
+    els.exportDayBtn.addEventListener('click', () => {
+      if (logState.selectedDate) downloadDayTxt(logState.selectedDate);
+    });
+
+    els.editBtn.addEventListener('click', () => openModal(false));
+    els.closeModalBtn.addEventListener('click', closeModal);
+    els.modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === els.modalBackdrop) closeModal();
+    });
+
+    els.applyBtn.addEventListener('click', async () => {
+      const val = els.rawInput.value;
+      const changed = val.trim() && val.trim() !== state.markdown.trim();
+      renderContent(val, { save: true, scrollTop: true });
+      closeModal();
+      if (changed) {
+        const res = await recordLog(val);
+        showToast(res.savedToDisk ? `已更新并存入 ${res.dateStr}.txt ✨` : '已更新并记入今日日志 ✨');
+      } else {
+        showToast('已更新阅读内容 ✨');
+      }
+    });
+
+    els.clearBtn.addEventListener('click', () => {
+      els.rawInput.value = '';
+      els.rawInput.focus();
+    });
+
+    // 全局粘贴监听：无需点按钮，打开页面直接 Cmd + V 就能渲染并自动记录日志
+    window.addEventListener('paste', async (e) => {
+      if (els.modalBackdrop.classList.contains('open') || els.logModalBackdrop.classList.contains('open')) return;
+      const text = e.clipboardData && e.clipboardData.getData('text/plain');
+      if (text && text.trim()) {
+        e.preventDefault();
+        renderContent(text, { save: true, scrollTop: true });
+        const res = await recordLog(text);
+        showToast(res.savedToDisk ? `已收到新内容，并存入 ${res.dateStr}.txt ✨` : '已收到新内容，并记入今日日志 ✨');
+      }
+    });
+
+    // 键盘快捷键
+    window.addEventListener('keydown', async (e) => {
+      if (els.logModalBackdrop.classList.contains('open')) {
+        if (e.key === 'Escape') closeLogModal();
+        return;
+      }
+      if (els.modalBackdrop.classList.contains('open')) {
+        if (e.key === 'Escape') closeModal();
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          const val = els.rawInput.value;
+          const changed = val.trim() && val.trim() !== state.markdown.trim();
+          renderContent(val, { save: true, scrollTop: true });
+          closeModal();
+          if (changed) {
+            const res = await recordLog(val);
+            showToast(res.savedToDisk ? `已更新并存入 ${res.dateStr}.txt ✨` : '已更新并记入今日日志 ✨');
+          } else {
+            showToast('已更新阅读内容 ✨');
+          }
+        }
+        return;
+      }
+
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        state.fontSize = Math.min(40, state.fontSize + 2);
+        applyPrefs();
+        showToast(`字号 ${state.fontSize}px`);
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        state.fontSize = Math.max(18, state.fontSize - 2);
+        applyPrefs();
+        showToast(`字号 ${state.fontSize}px`);
+      } else if (e.key.toLowerCase() === 't') {
+        const order = ['parchment', 'latte', 'night'];
+        state.theme = order[(order.indexOf(state.theme) + 1) % order.length];
+        applyPrefs();
+      } else if (e.key.toLowerCase() === 'o') {
+        state.showToc = !state.showToc;
+        applyPrefs();
+      } else if (e.key.toLowerCase() === 'h') {
+        state.zenMode = !state.zenMode;
+        applyPrefs();
+      }
+    });
+
+    window.addEventListener('scroll', updateProgress, { passive: true });
+
+    // 初始化
+    loadSaved();
+    applyPrefs();
+    renderContent(state.markdown, { save: false, scrollTop: false });
+    initDirHandle();
+  </script>
+</body>
+</html>
