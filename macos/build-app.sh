@@ -34,87 +34,10 @@ on run
 end run
 EOF
 
-cat > "$TMP_DIR/make_icon.swift" <<'EOF'
-import AppKit
-import Foundation
-
-let size: CGFloat = 1024
-let rep = NSBitmapImageRep(
-    bitmapDataPlanes: nil, pixelsWide: Int(size), pixelsHigh: Int(size),
-    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-    colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-)!
-
-NSGraphicsContext.saveGraphicsState()
-NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-let ctx = NSGraphicsContext.current!.cgContext
-
-let inset: CGFloat = 92
-let cardRect = CGRect(x: inset, y: inset, width: size - inset * 2, height: size - inset * 2)
-let cardPath = CGPath(roundedRect: cardRect, cornerWidth: 196, cornerHeight: 196, transform: nil)
-
-ctx.saveGState()
-ctx.setShadow(offset: CGSize(width: 0, height: -18), blur: 36, color: NSColor(calibratedRed: 0.24, green: 0.16, blue: 0.10, alpha: 0.26).cgColor)
-ctx.setFillColor(NSColor(calibratedRed: 0.96, green: 0.92, blue: 0.85, alpha: 1.0).cgColor)
-ctx.addPath(cardPath)
-ctx.fillPath()
-ctx.restoreGState()
-
-ctx.saveGState()
-ctx.addPath(cardPath)
-ctx.clip()
-let colors = [
-    NSColor(calibratedRed: 0.985, green: 0.96, blue: 0.91, alpha: 1.0).cgColor,
-    NSColor(calibratedRed: 0.92, green: 0.86, blue: 0.77, alpha: 1.0).cgColor
-] as CFArray
-let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0.0, 1.0])!
-ctx.drawLinearGradient(gradient, start: CGPoint(x: size/2, y: size - inset), end: CGPoint(x: size/2, y: inset), options: [])
-
-let ribbonRect = CGRect(x: 650, y: 580, width: 112, height: 360)
-let ribbonPath = CGMutablePath()
-ribbonPath.move(to: CGPoint(x: ribbonRect.minX, y: ribbonRect.maxY))
-ribbonPath.addLine(to: CGPoint(x: ribbonRect.maxX, y: ribbonRect.maxY))
-ribbonPath.addLine(to: CGPoint(x: ribbonRect.maxX, y: ribbonRect.minY))
-ribbonPath.addLine(to: CGPoint(x: ribbonRect.midX, y: ribbonRect.minY + 52))
-ribbonPath.addLine(to: CGPoint(x: ribbonRect.minX, y: ribbonRect.minY))
-ribbonPath.closeSubpath()
-ctx.setFillColor(NSColor(calibratedRed: 0.72, green: 0.33, blue: 0.165, alpha: 1.0).cgColor)
-ctx.addPath(ribbonPath)
-ctx.fillPath()
-ctx.restoreGState()
-
-ctx.setStrokeColor(NSColor(calibratedRed: 0.80, green: 0.72, blue: 0.61, alpha: 0.9).cgColor)
-ctx.setLineWidth(8)
-ctx.addPath(cardPath)
-ctx.strokePath()
-
-let inkMain = NSColor(calibratedRed: 0.20, green: 0.15, blue: 0.12, alpha: 0.92).cgColor
-let inkSoft = NSColor(calibratedRed: 0.42, green: 0.35, blue: 0.29, alpha: 0.78).cgColor
-let accentColor = NSColor(calibratedRed: 0.72, green: 0.33, blue: 0.165, alpha: 1.0).cgColor
-
-ctx.setFillColor(accentColor)
-ctx.addPath(CGPath(roundedRect: CGRect(x: 230, y: 610, width: 22, height: 92), cornerWidth: 11, cornerHeight: 11, transform: nil))
-ctx.fillPath()
-
-ctx.setFillColor(inkMain)
-ctx.addPath(CGPath(roundedRect: CGRect(x: 280, y: 634, width: 310, height: 44), cornerWidth: 22, cornerHeight: 22, transform: nil))
-ctx.fillPath()
-
-for (y, w, color) in [(505.0, 530.0, inkMain), (415.0, 560.0, inkSoft), (325.0, 490.0, inkSoft), (235.0, 360.0, inkSoft)] {
-    ctx.setFillColor(color)
-    ctx.addPath(CGPath(roundedRect: CGRect(x: 230, y: y, width: w, height: 34), cornerWidth: 17, cornerHeight: 17, transform: nil))
-    ctx.fillPath()
-}
-
-NSGraphicsContext.restoreGraphicsState()
-let outPath = CommandLine.arguments[1]
-try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: outPath))
-EOF
-
-swift "$TMP_DIR/make_icon.swift" "$TMP_DIR/icon_1024.png"
-sips -z 128 128 "$TMP_DIR/icon_1024.png" --out "$TMP_DIR/icon_128.png" >/dev/null
-sips -z 256 256 "$TMP_DIR/icon_1024.png" --out "$TMP_DIR/icon_256.png" >/dev/null
-sips -z 512 512 "$TMP_DIR/icon_1024.png" --out "$TMP_DIR/icon_512.png" >/dev/null
+sips -z 128 128 "$SCRIPT_DIR/icon.png" --out "$TMP_DIR/icon_128.png" >/dev/null
+sips -z 256 256 "$SCRIPT_DIR/icon.png" --out "$TMP_DIR/icon_256.png" >/dev/null
+sips -z 512 512 "$SCRIPT_DIR/icon.png" --out "$TMP_DIR/icon_512.png" >/dev/null
+cp "$SCRIPT_DIR/icon.png" "$TMP_DIR/icon_1024.png"
 python3 - "$TMP_DIR" <<'PY'
 import struct, sys, os
 d = sys.argv[1]
