@@ -55,6 +55,8 @@ PY
 rm -rf "$APP_PATH"
 osacompile -o "$APP_PATH" "$TMP_DIR/launcher.applescript"
 cp "$ROOT_DIR/index.html" "$APP_PATH/Contents/Resources/index.html"
+cp "$ROOT_DIR/parchment-note.png" "$APP_PATH/Contents/Resources/parchment-note.png"
+cp "$ROOT_DIR/crumple-ball.png" "$APP_PATH/Contents/Resources/crumple-ball.png"
 cp "$SCRIPT_DIR/save-reader-log.applescript" "$APP_PATH/Contents/Resources/save-reader-log.applescript"
 cp "$TMP_DIR/applet.icns" "$APP_PATH/Contents/Resources/applet.icns"
 rm -f "$APP_PATH/Contents/Resources/Assets.car"
