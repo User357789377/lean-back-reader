@@ -17,6 +17,10 @@
 - **三套暖色调护眼主题**：**暖羊皮纸 / 奶油拿铁 / 深夜暖灯**，柔和对比不刺眼，拒绝冷白发虚。
 - **普通屏 & 带鱼屏都顺手**：默认居中阅读纸张 + 左侧自动生成大纲目录；宽屏支持 **📖 双栏书页模式**；缩成半屏窗口贴在 AI 对话旁时，目录自动收起不挤正文。
 - **纯净零干扰**：按 `H` 一键收起顶部工具栏；零后台常驻进程，打开即用，用完即关。
+- **2.0 沉浸阅读辅助**：
+  - **翻页阅读对齐线**：往下滚轮翻页超过一截时，自动在翻页前最后一行留下贯穿纸张的暖色对齐线，防跳串接上下文。
+  - **羽毛笔 `🪶` & 小白云书签 `⏸`**：全页 `🪶` 光标；划选文字按 `B` 或点 `🪶 书签` 插上一朵小白云（跨刷新保留，仅替换文本时清空）。
+  - **羊皮纸手写 `Note` & 揉纸团**：单击小白云展开手绘羊皮纸，羽毛笔蘸墨落笔写批注并自动记入今日日志；移除书签时会伴随揉纸音效揉成纸团扔掉 ✨
 - **按日期自动归档日志**：每次贴入内容都会按天留档（后续覆盖也不会丢）：
   - **Chrome / Edge / Arc**：可绑定本地文件夹，每次粘贴自动追加写入 `YYYY-MM-DD.txt`。
   - **Safari / 任意浏览器**：自动按日期暂存在浏览器内，可随时回看重读或一键导出当天 `.txt`。
@@ -34,6 +38,7 @@
 | `T` | 切换暖色护眼主题 |
 | `O` | 显示 / 隐藏左侧文章目录 |
 | `H` | 进入 / 退出纯净阅读模式 |
+| `B` | 在划选文字处插入小白云书签 |
 
 ### 🍎 可选：打包为 macOS 应用程序 & 联动 Apple 备忘录
 如果你是 Mac 用户，想直接从「应用程序 / 聚焦搜索」打开，且不希望桌面上堆零散文件：
@@ -62,6 +67,10 @@ Works great on standard laptops and monitors—and feels even better on **ultraw
 - **Three warm eye-friendly themes**: **Warm Parchment**, **Cream Latte**, and **Warm Night Lamp**—soft contrast with no harsh glare.
 - **Great on any screen, extra nice on ultrawide**: Centered reading paper with an auto-generated table of contents on the left, optional **dual-column mode** for wide windows, and automatic sidebar collapse when snapped side-by-side.
 - **Zero bloat, zero background processes**: Pure HTML/CSS/JS in a single file. Press `H` for distraction-free Zen Mode.
+- **2.0 Reading Companion**:
+  - **Page-Turn Alignment Line**: Automatically leaves a full-width warm line under the last line you were reading before scrolling down, preventing lost context.
+  - **Quill Cursor `🪶` & Cloud Bookmarks**: Select any text and press `B` (or click `🪶 书签`) to place a fluffy white cloud marker that persists across reloads until the text is replaced.
+  - **Parchment `Note` & Paper Crumple**: Click a cloud to open an unrolled parchment note with handwritten typography and ink-dipping quill animation (saved straight to your daily reading log), or crumple it into a tossed paper ball with sound when removing.
 - **Daily reading log**: Every pasted item is archived by date so nothing is lost when you paste something new:
   - **Chrome / Edge / Arc**: Bind a local folder to automatically append entries to `YYYY-MM-DD.txt`.
   - **Safari / Any browser**: Automatically stores daily history locally in-browser with one-click `.txt` export.

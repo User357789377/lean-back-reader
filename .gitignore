@@ -3,4 +3,6 @@
 *.icns
 *.png
 !macos/icon.png
+!parchment-note.png
+!crumple-ball.png
 *.iconset/

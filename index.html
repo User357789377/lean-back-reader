@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lean-Back Reader · 适合躺在椅背上看的暖光阅读器</title>
+  <title>Lean-Back Reader 2.0 · 暖光阅读器</title>
   <link rel="icon" type="image/png" href="macos/icon.png" />
   <style>
     :root {
@@ -19,6 +19,7 @@
       --text-muted: #8E7D6E;
       --accent: #B8542A;
       --accent-soft: rgba(184, 84, 42, 0.12);
+      --bookmark-accent: #5D7A52;
       --border: #DDD2C0;
       --shadow: 0 10px 36px rgba(58, 40, 24, 0.08);
 
@@ -43,6 +44,7 @@
       --text-muted: #8C7C6E;
       --accent: #9F4E2B;
       --accent-soft: rgba(159, 78, 43, 0.13);
+      --bookmark-accent: #58724E;
       --border: #D2C4AE;
       --shadow: 0 10px 32px rgba(48, 34, 20, 0.09);
     }
@@ -60,6 +62,7 @@
       --text-muted: #8B7D6F;
       --accent: #DE8A5B;
       --accent-soft: rgba(222, 138, 91, 0.16);
+      --bookmark-accent: #8FA97E;
       --border: #3B322B;
       --shadow: 0 12px 40px rgba(0, 0, 0, 0.42);
     }
@@ -82,6 +85,7 @@
       background: var(--bg-outer);
       color: var(--text-main);
       font-family: var(--font-family);
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ctext x='2' y='26' font-size='24'%3E%F0%9F%AA%B6%3C/text%3E%3C/svg%3E") 4 28, auto;
       transition: background 0.25s ease, color 0.25s ease;
       -webkit-font-smoothing: auto;
     }
@@ -348,6 +352,7 @@
 
     /* 纸张阅读区 */
     .paper {
+      position: relative;
       width: min(var(--content-width), 100%);
       background: var(--bg-paper);
       border: 1px solid var(--border);
@@ -355,6 +360,309 @@
       padding: clamp(28px, 4vw, 56px) clamp(26px, 5vw, 68px);
       box-shadow: var(--shadow);
       transition: width 0.2s ease, background 0.25s ease;
+    }
+
+    /* 防跳串：翻页阅读对齐线（无底色带，贯穿整张纸张） */
+    .reading-anchor {
+      position: absolute;
+      left: 0;
+      right: 0;
+      pointer-events: none;
+      z-index: 5;
+      background: transparent;
+      border-bottom: 3.5px solid var(--accent);
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    .reading-anchor.visible {
+      opacity: 1;
+    }
+
+    .reading-anchor-tag {
+      position: absolute;
+      right: 18px;
+      bottom: 6px;
+      font-size: 11px;
+      line-height: 1;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #FFF9F2;
+      letter-spacing: 0.02em;
+      box-shadow: 0 2px 8px rgba(42, 33, 27, 0.16);
+      white-space: nowrap;
+    }
+
+    /* 羽毛笔 & 真实书签🔖（纯下划线，鼠尾草暖绿区分于阅读对齐线） */
+    .bookmark-host {
+      position: relative;
+      box-shadow: inset 3px 0 0 var(--bookmark-accent);
+      padding-left: 12px;
+    }
+
+    .bookmark-highlight {
+      background: transparent;
+      color: inherit;
+      border-bottom: 2.5px solid var(--bookmark-accent);
+      padding: 0 1px;
+    }
+
+    .bookmark-pin {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin: 6px 8px 4px 2px;
+      padding: 4px 14px 4px 14px;
+      border-radius: 999px;
+      border: none;
+      background: #FFFFFF;
+      color: #3A2C20;
+      font-size: 13px;
+      line-height: 1.3;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      vertical-align: middle;
+      filter: drop-shadow(0 2px 6px rgba(58, 40, 24, 0.14));
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .bookmark-pin::before,
+    .bookmark-pin::after {
+      content: "";
+      position: absolute;
+      background: #FFFFFF;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .bookmark-pin::before {
+      width: 18px;
+      height: 16px;
+      top: -6px;
+      left: 10px;
+    }
+
+    .bookmark-pin::after {
+      width: 14px;
+      height: 13px;
+      top: -4px;
+      right: 11px;
+    }
+
+    [data-theme="night"] .bookmark-pin,
+    [data-theme="night"] .bookmark-pin::before,
+    [data-theme="night"] .bookmark-pin::after {
+      background: #F4ECE0;
+      color: #3A2C20;
+    }
+
+    .bookmark-pin:hover {
+      transform: translateY(-1px);
+      filter: drop-shadow(0 4px 10px rgba(58, 40, 24, 0.20));
+    }
+
+    .bookmark-pin .bm-label {
+      position: relative;
+      z-index: 1;
+      font-family: "Kaiti SC", "STKaiti", "BiauKai", "Bradley Hand", cursive, serif;
+      font-size: 14px;
+      color: #4A392A;
+      max-width: 116px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bookmark-pin.has-comment .bm-label {
+      color: #2F2318;
+    }
+
+    .quill-popover {
+      position: fixed;
+      z-index: 60;
+      width: min(400px, calc(100vw - 24px));
+      background: url("parchment-note.png") center / 100% 100% no-repeat;
+      border: none;
+      border-radius: 0;
+      padding: 30px 38px 28px 36px;
+      filter: drop-shadow(0 16px 30px rgba(32, 22, 14, 0.28));
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      color: #3A2C20;
+    }
+
+    [data-theme="night"] .quill-popover {
+      filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.58)) brightness(0.92);
+    }
+
+    .quill-popover.crumpling {
+      pointer-events: none;
+    }
+
+    .quill-popover.crumpling > *:not(.crumple-ball) {
+      animation: parchmentFoldIn 0.24s ease-in forwards;
+    }
+
+    .quill-popover.crumpling {
+      background: transparent !important;
+      filter: none !important;
+      transition: background 0.16s ease-out 0.08s;
+    }
+
+    .crumple-ball {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 96px;
+      height: 96px;
+      margin-left: -48px;
+      margin-top: -48px;
+      opacity: 0;
+      pointer-events: none;
+      filter: drop-shadow(0 10px 18px rgba(38, 26, 16, 0.34));
+    }
+
+    .quill-popover.crumpling .crumple-ball {
+      animation: paperBallToss 0.68s cubic-bezier(0.3, 0.05, 0.45, 0.95) forwards;
+    }
+
+    @keyframes parchmentFoldIn {
+      0% { transform: scale(1) rotate(0deg); opacity: 1; }
+      100% { transform: scale(0.28) rotate(14deg) skewX(-10deg); opacity: 0; }
+    }
+
+    @keyframes paperBallToss {
+      0%   { opacity: 0; transform: scale(1.65) rotate(-12deg); }
+      22%  { opacity: 1; transform: scale(1.05) rotate(8deg); }
+      38%  { opacity: 1; transform: scale(0.82) rotate(-14deg); }
+      52%  { opacity: 1; transform: scale(0.92) rotate(10deg); }
+      100% { opacity: 0; transform: translate(32px, 86px) scale(0.28) rotate(135deg); }
+    }
+
+    .quill-popover .quill-popover-title {
+      color: #4A3726;
+    }
+
+    .quill-popover .btn {
+      background: rgba(255, 248, 232, 0.65);
+      border-color: rgba(140, 106, 74, 0.35);
+      color: #3A2C20;
+    }
+
+    .quill-popover .btn:hover {
+      background: rgba(255, 248, 232, 0.92);
+      border-color: #8C6A4A;
+    }
+
+    .quill-popover .btn-primary {
+      background: #9F4E2B;
+      border-color: #9F4E2B;
+      color: #FFF9F2;
+    }
+
+    .quill-popover .btn-primary:hover {
+      background: #873F20;
+      border-color: #873F20;
+    }
+
+    .quill-popover.open {
+      display: flex;
+    }
+
+    .quill-popover-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .quill-stage {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ink-ritual {
+      position: relative;
+      display: inline-flex;
+      align-items: flex-end;
+      width: 34px;
+      height: 24px;
+    }
+
+    .ink-pot {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+
+    .quill-nib {
+      position: absolute;
+      left: 8px;
+      bottom: 4px;
+      font-size: 18px;
+      line-height: 1;
+      transform-origin: 20% 85%;
+      transition: transform 0.2s ease;
+    }
+
+    .quill-nib.dipping {
+      animation: quillDip 0.85s cubic-bezier(0.35, 0.05, 0.25, 1) forwards;
+    }
+
+    .quill-nib.writing {
+      animation: quillWrite 0.36s ease-in-out infinite alternate;
+    }
+
+    @keyframes quillDip {
+      0%   { transform: translate(0, 0) rotate(0deg); }
+      35%  { transform: translate(-6px, 4px) rotate(-28deg); }
+      55%  { transform: translate(-6px, 5px) rotate(-32deg); }
+      80%  { transform: translate(4px, -3px) rotate(10deg); }
+      100% { transform: translate(0, 0) rotate(0deg); }
+    }
+
+    @keyframes quillWrite {
+      0%   { transform: translate(4px, -2px) rotate(8deg); }
+      100% { transform: translate(9px, 0px) rotate(18deg); }
+    }
+
+    .quill-popover textarea {
+      width: 100%;
+      min-height: 92px;
+      resize: vertical;
+      border: none;
+      background: transparent;
+      color: inherit;
+      padding: 4px 2px;
+      font-size: 16.5px;
+      line-height: 1.75;
+      font-family: "Kaiti SC", "STKaiti", "BiauKai", "Bradley Hand", cursive, serif;
+      cursor: inherit;
+      outline: none;
+    }
+
+    .quill-popover textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .quill-popover-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .quill-popover-actions .right-btns {
+      display: flex;
+      gap: 6px;
     }
 
     /* 带鱼屏双栏书页模式 */
@@ -825,6 +1133,9 @@
       <button class="btn" id="columnToggleBtn" title="带鱼屏宽窗口下切换单栏/双栏书页">
         📖 双栏
       </button>
+      <button class="btn" id="quillBtn" title="在当前阅读位置放一个书签（单击书签可用羽毛笔写 Note，快捷键 B）">
+        🪶 书签
+      </button>
       <button class="btn" id="logDirBtn" title="选择一个本地文件夹，之后每次粘贴都会自动追加写入 YYYY-MM-DD.txt">
         📁 绑定日志目录
       </button>
@@ -876,7 +1187,7 @@
 
     <section class="paper">
       <div class="meta-bar">
-        <span id="metaStats">准备就绪 · 按 Cmd / Ctrl + V 直接贴入长文</span>
+        <span id="metaStats">准备就绪 · 按 Cmd + V 直接贴入 Gemini 回复</span>
         <span id="metaHint">快捷键：+ / - 调字号 · T 换主题 · H 纯净模式</span>
       </div>
       <article class="article" id="article"></article>
@@ -886,10 +1197,10 @@
   <div class="modal-backdrop" id="modalBackdrop">
     <div class="modal">
       <div class="modal-header">
-        <h3>粘贴要阅读的内容</h3>
+        <h3>粘贴 Gemini 回复内容</h3>
         <button class="btn" id="closeModalBtn">关闭</button>
       </div>
-      <textarea id="rawInput" placeholder="在这里粘贴从 Gemini / ChatGPT / Claude 或任意地方复制的 Markdown 文本..."></textarea>
+      <textarea id="rawInput" placeholder="在这里按 Cmd + V 粘贴从 Gemini 复制的 Markdown 文本..."></textarea>
       <div class="modal-footer">
         <span class="hint-text">提示：平时无需打开这里，在阅读页面直接按 Cmd + V 就能秒渲染</span>
         <div class="toolbar-group">
@@ -920,32 +1231,28 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const DEFAULT_SAMPLE = `# Lean-Back Reader · 适合躺在椅背上看的阅读器
+    const DEFAULT_SAMPLE = `# 暖光阅读器 · 带鱼屏长文伴侣
 
-现在就可以往椅背上一靠，离屏幕远一点，试试这个字号舒不舒服 ✨
+现在就可以往椅背上一靠，试试这个字号舒不舒服 ✨
 
-## 为什么做这个小工具？
+## 怎么配合 Gemini 使用？
 
-平时用 Gemini / ChatGPT / Claude 看长回复、读长文章时，往工学椅背上一靠，离屏幕稍远就觉得字太小、排版太挤；单靠浏览器 \`Cmd +\` 放大又容易把整个界面撑变形。
+1. 在 Gemini 桌面版里，点回复底部的 **「复制」** 按钮。
+2. 切回这个页面，**直接按 \`Cmd + V\`**（或者点左上角的 **📋 粘贴并阅读**）。
+3. 长文会自动渲染成暖色大字排版，标题、加粗、列表和表格都会完整保留。
 
-这个零依赖的单文件暖光阅读器，就是为了让你**舒服地躺在椅背上读长文**而生的。
+## 为带鱼屏准备的小贴心
 
-## 怎么使用？
+* **左侧自动生成目录**：像元学习、工作复盘这种长回复，章节一眼看清，点一下就能跳过去。如果把浏览器缩成半屏贴在 Gemini 旁边，目录会自动隐藏，不挤正文。
+* **栏宽自由拉**：默认居中纸张，避免视线在带鱼屏上左右大跨度扫视；如果你把窗口拉得很宽，也可以点顶部的 **📖 双栏**，像摊开一本大开本杂志一样看。
+* **远距离超大字号**：顶部的字号滑块最高可以拉到 **40px**，靠在椅子上也能用键盘的 \`+\` 和 \`-\` 随时微调。
+* **三套暖色主题**：顶部三个圆点可以切换 **暖羊皮纸 / 奶油拿铁 / 深夜暖灯**，按 \`T\` 也能一键切换；按 \`H\` 可以收起顶部工具栏进入纯净模式。
 
-1. 在 Gemini 或任意地方复制一段 Markdown / 长文。
-2. 切回这个页面，**直接按 \`Cmd + V\`**（Windows 按 \`Ctrl + V\`，或点左上角 **📋 粘贴并阅读**）。
-3. 标题、加粗、列表、引用、代码块和表格都会瞬间变成暖色大字排版。
-
-## 为「靠背远距离阅读」做的小贴心
-
-* **远距离超大字号**：默认就是 \`25px\` 有分量感的字体，滑块最高可拉到 **40px**；靠在椅背上按键盘 \`+\` / \`-\` 就能随时调大小。
-* **三套暖色护眼主题**：**暖羊皮纸 / 奶油拿铁 / 深夜暖灯**，柔和对比不刺眼，按 \`T\` 一键切换。
-* **不挑屏幕，带鱼屏更爽**：默认居中纸张避免视线左右大幅扫视，左侧自动生成大纲目录；宽屏/带鱼屏还可以点 **📖 双栏** 像摊开大杂志一样看，缩成半屏窗口时目录会自动收起。
-* **按日期自动归档日志**：每次贴入的内容都会按日期自动记录（覆盖也不会丢）；Chrome / Edge / Arc 支持绑定本地文件夹自动写入 \`YYYY-MM-DD.txt\`，Safari 也可随时导出或配合 macOS 快捷指令存入备忘录。
+> 小技巧：可以把这个页面加进浏览器书签栏，或者直接拖到 Dock 右侧，以后看长回复点一下就出来，完全没有后台常驻进程。
 
 | 快捷键 | 功能 |
 | :--- | :--- |
-| \`Cmd / Ctrl + V\` | 直接粘贴并渲染新内容 |
+| \`Cmd + V\` | 直接粘贴并渲染新内容 |
 | \`+\` / \`-\` | 放大 / 缩小字号 |
 | \`T\` | 切换暖色护眼主题 |
 | \`O\` | 显示 / 隐藏左侧目录 |
@@ -1809,6 +2116,8 @@
       }
 
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const activeTag = document.activeElement && document.activeElement.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
 
       if (e.key === '+' || e.key === '=') {
         e.preventDefault();
@@ -1830,10 +2139,587 @@
       } else if (e.key.toLowerCase() === 'h') {
         state.zenMode = !state.zenMode;
         applyPrefs();
+      } else if (e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        if (window.placeQuillBookmark) window.placeQuillBookmark();
       }
     });
 
     window.addEventListener('scroll', updateProgress, { passive: true });
+
+    // 防跳串阅读锚点：记录滚动前视口底部的阅读行，往下猛滚时留下一条暖色书签线
+    (function initReadingAnchor() {
+      const paperEl = document.querySelector('.paper');
+      const anchorEl = document.createElement('div');
+      anchorEl.className = 'reading-anchor';
+      anchorEl.innerHTML = '<span class="reading-anchor-tag">翻页阅读对齐线</span>';
+      paperEl.appendChild(anchorEl);
+
+      let pendingAnchor = null;
+      let anchorShown = false;
+      let settleTimer = null;
+      let hideTimer = null;
+
+      function measureBottomLine() {
+        const paperRect = paperEl.getBoundingClientRect();
+        const articleRect = els.article.getBoundingClientRect();
+        if (articleRect.height === 0) return null;
+
+        const probeX = Math.max(articleRect.left + 24, Math.min(articleRect.right - 24, window.innerWidth * 0.5));
+        const probeYs = [
+          window.innerHeight - 68,
+          window.innerHeight - 100,
+          window.innerHeight - 136
+        ];
+
+        for (const py of probeYs) {
+          if (py <= articleRect.top + 16 || py >= articleRect.bottom - 8) continue;
+          let range = null;
+          if (document.caretRangeFromPoint) {
+            range = document.caretRangeFromPoint(probeX, py);
+          } else if (document.caretPositionFromPoint) {
+            const pos = document.caretPositionFromPoint(probeX, py);
+            if (pos) {
+              range = document.createRange();
+              range.setStart(pos.offsetNode, pos.offset);
+            }
+          }
+          if (range && els.article.contains(range.startContainer) && range.startContainer.nodeType === Node.TEXT_NODE) {
+            const textNode = range.startContainer;
+            const lineRange = document.createRange();
+            const len = textNode.textContent.length;
+            const start = Math.max(0, Math.min(range.startOffset, Math.max(0, len - 1)));
+            const end = Math.min(len, start + 1);
+            lineRange.setStart(textNode, start);
+            lineRange.setEnd(textNode, end);
+            const rect = lineRange.getBoundingClientRect();
+            if (rect.height > 0 && rect.height < 80 && rect.top >= 40 && rect.bottom <= window.innerHeight - 8) {
+              const block = textNode.parentElement.closest('p, li, blockquote, h1, h2, h3, h4, pre') || textNode.parentElement;
+              const blockRect = block.getBoundingClientRect();
+              return {
+                scrollY: window.scrollY,
+                top: rect.top - paperRect.top - 2,
+                left: blockRect.left - paperRect.left - 10,
+                width: blockRect.width + 14,
+                height: rect.height + 4
+              };
+            }
+          }
+        }
+
+        // 兜底：取当前视口底部最后一个可见段落/列表项
+        const blocks = els.article.querySelectorAll('p, li, blockquote, h1, h2, h3, h4, pre');
+        let lastVisible = null;
+        for (const el of blocks) {
+          const r = el.getBoundingClientRect();
+          if (r.height === 0) continue;
+          if (r.top < window.innerHeight - 28 && r.bottom > 80) {
+            lastVisible = r;
+          }
+        }
+        if (!lastVisible) return null;
+        return {
+          scrollY: window.scrollY,
+          top: Math.max(lastVisible.top, lastVisible.bottom - 36) - paperRect.top,
+          left: lastVisible.left - paperRect.left - 10,
+          width: lastVisible.width + 14,
+          height: Math.min(lastVisible.height, 36)
+        };
+      }
+
+      function showAnchor(info) {
+        anchorEl.style.top = `${info.top}px`;
+        anchorEl.style.height = `${info.height}px`;
+        anchorEl.classList.add('visible');
+        anchorShown = true;
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => {
+          anchorEl.classList.remove('visible');
+          anchorShown = false;
+        }, 6500);
+      }
+
+      function hideAnchorNow() {
+        clearTimeout(hideTimer);
+        anchorEl.classList.remove('visible');
+        anchorShown = false;
+      }
+
+      function scheduleSnapshot() {
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(() => {
+          pendingAnchor = measureBottomLine();
+        }, 900);
+      }
+
+      window.addEventListener('scroll', () => {
+        if (pendingAnchor && !anchorShown && window.scrollY - pendingAnchor.scrollY > 60) {
+          showAnchor(pendingAnchor);
+        }
+        if (anchorShown && pendingAnchor && window.scrollY < pendingAnchor.scrollY - 40) {
+          hideAnchorNow();
+        }
+        scheduleSnapshot();
+      }, { passive: true });
+
+      const origRender = renderContent;
+      renderContent = function (...args) {
+        hideAnchorNow();
+        pendingAnchor = null;
+        const res = origRender.apply(this, args);
+        scheduleSnapshot();
+        return res;
+      };
+
+      scheduleSnapshot();
+    })();
+
+    // 羽毛笔 🪶 与真实书签 🔖（支持暂停阅读标记、双击写批注存入日志、跨刷新保留，仅替换文本时清空）
+    (function initQuillBookmarks() {
+      const STORAGE_KEY_BOOKMARKS = 'warm_reader_bookmarks_v1';
+      const BLOCK_SELECTOR = 'p, li, blockquote, h1, h2, h3, h4, pre';
+      const quillBtn = document.getElementById('quillBtn');
+
+      const SCROLL_SVG = `<svg class="scroll-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M7 4.5C5.6 4.5 4.5 5.6 4.5 7v10c0 1.4 1.1 2.5 2.5 2.5h10.5c1.4 0 2.5-1.1 2.5-2.5V8.5c0-1.4-1.1-2.5-2.5-2.5H8.5" fill="#F6E9CE" stroke="#8C6A4A" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M7 4.5h10c1.1 0 2 .9 2 2s-.9 2-2 2H8.5C7.1 8.5 6 7.4 6 6s.4-1.5 1-1.5Z" fill="#E8D3AD" stroke="#8C6A4A" stroke-width="1.5"/>
+        <path d="M8 12h7.5M8 15.2h5.5" stroke="#9A7856" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M15.5 19.5V22l1.8-1.1 1.7 1.1v-2.5" fill="var(--bookmark-accent)"/>
+      </svg>`;
+
+      const popover = document.createElement('div');
+      popover.className = 'quill-popover';
+      popover.innerHTML = `
+        <div class="quill-popover-title">
+          <span class="quill-stage">
+            <span class="ink-ritual">
+              <svg class="ink-pot" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="6.5" y="3" width="7" height="3" rx="1" fill="#6E5239"/>
+                <path d="M4.5 9.5C4.5 7.5 6 6.2 8 6.2h4c2 0 3.5 1.3 3.5 3.3v5.2c0 1.4-1.1 2.3-2.5 2.3H7c-1.4 0-2.5-.9-2.5-2.3V9.5Z" fill="#3B2E26" stroke="#8C6A4A" stroke-width="1.2"/>
+                <path d="M7.5 9.5h5" stroke="#B89B78" stroke-width="1" stroke-linecap="round" opacity="0.65"/>
+              </svg>
+              <span class="quill-nib" id="quillNib">🪶</span>
+            </span>
+            <span>Note</span>
+          </span>
+          <span style="font-size:11px;color:var(--text-muted);font-weight:400;">Enter 保存 · Esc 取消</span>
+        </div>
+        <textarea id="quillCommentInput" placeholder="蘸墨落笔，写下一点想法或暂停批注..."></textarea>
+        <div class="quill-popover-actions">
+          <button class="btn" id="quillRemoveBtn" style="color:var(--accent);">移除书签</button>
+          <div class="right-btns">
+            <button class="btn" id="quillCancelBtn">取消</button>
+            <button class="btn btn-primary" id="quillSaveBtn">保存批注</button>
+          </div>
+        </div>
+        <img class="crumple-ball" src="crumple-ball.png" alt="" />
+      `;
+      document.body.appendChild(popover);
+
+      const commentInput = document.getElementById('quillCommentInput');
+      const quillNib = document.getElementById('quillNib');
+      const saveBtn = document.getElementById('quillSaveBtn');
+      const cancelBtn = document.getElementById('quillCancelBtn');
+      const removeBtn = document.getElementById('quillRemoveBtn');
+      let writeAnimTimer = null;
+
+      function triggerQuillDip() {
+        quillNib.classList.remove('writing', 'dipping');
+        void quillNib.offsetWidth;
+        quillNib.classList.add('dipping');
+      }
+
+      let bmState = { contentHash: '', items: [] };
+      let editingId = null;
+
+      function hashText(str) {
+        const s = (str || '').trim();
+        let h = 2166136261;
+        for (let i = 0; i < s.length; i++) {
+          h ^= s.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return `${s.length}:${(h >>> 0).toString(16)}`;
+      }
+
+      function loadBookmarks() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY_BOOKMARKS) || 'null');
+          if (raw && typeof raw === 'object' && Array.isArray(raw.items)) {
+            bmState = raw;
+          }
+        } catch (_) {}
+      }
+
+      function saveBookmarks() {
+        try {
+          localStorage.setItem(STORAGE_KEY_BOOKMARKS, JSON.stringify(bmState));
+        } catch (_) {}
+      }
+
+      function closePopover() {
+        popover.classList.remove('open', 'crumpling');
+        editingId = null;
+      }
+
+      function playPaperCrumpleSound() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const duration = 0.48;
+          const sampleRate = ctx.sampleRate;
+          const length = Math.floor(sampleRate * duration);
+          const buffer = ctx.createBuffer(1, length, sampleRate);
+          const data = buffer.getChannelData(0);
+
+          // 生成带随机颗粒感的纸张摩擦白噪
+          let last = 0;
+          for (let i = 0; i < length; i++) {
+            const white = Math.random() * 2 - 1;
+            data[i] = (white - last * 0.45) * 0.75;
+            last = white;
+          }
+
+          const src = ctx.createBufferSource();
+          src.buffer = buffer;
+
+          const highpass = ctx.createBiquadFilter();
+          highpass.type = 'highpass';
+          highpass.frequency.value = 900;
+
+          const bandpass = ctx.createBiquadFilter();
+          bandpass.type = 'bandpass';
+          bandpass.frequency.value = 2400;
+          bandpass.Q.value = 1.2;
+
+          const gain = ctx.createGain();
+          const now = ctx.currentTime;
+          gain.gain.setValueAtTime(0.001, now);
+
+          // 连续几声清脆揉纸折痕脉冲
+          const crinkles = [0.0, 0.07, 0.14, 0.22, 0.30, 0.38];
+          crinkles.forEach((offset, idx) => {
+            const t = now + offset;
+            const peak = idx === 0 ? 0.32 : Math.max(0.12, 0.28 - idx * 0.03);
+            gain.gain.linearRampToValueAtTime(peak, t + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.03, t + 0.062);
+          });
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          src.connect(highpass);
+          highpass.connect(bandpass);
+          bandpass.connect(gain);
+          gain.connect(ctx.destination);
+
+          src.start(now);
+          src.stop(now + duration);
+          src.onended = () => ctx.close().catch(() => {});
+        } catch (_) {}
+      }
+
+      function openPopover(bm, pinEl) {
+        editingId = bm.id;
+        commentInput.value = bm.comment || '';
+        const rect = pinEl.getBoundingClientRect();
+        const popW = Math.min(360, window.innerWidth - 32);
+        const left = Math.max(16, Math.min(rect.left, window.innerWidth - popW - 16));
+        const top = Math.min(window.innerHeight - 190, rect.bottom + 8);
+        popover.style.left = `${left}px`;
+        popover.style.top = `${Math.max(16, top)}px`;
+        popover.classList.add('open');
+        triggerQuillDip();
+        setTimeout(() => {
+          commentInput.focus();
+          commentInput.setSelectionRange(commentInput.value.length, commentInput.value.length);
+        }, 20);
+      }
+
+      function getSelectionInArticle(blocks) {
+        const sel = window.getSelection();
+        if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
+        const selectedText = sel.toString().trim().replace(/\s+/g, ' ');
+        if (!selectedText) return null;
+        const range = sel.getRangeAt(0);
+        if (!els.article.contains(range.commonAncestorContainer)) return null;
+
+        const startEl = range.startContainer.nodeType === Node.ELEMENT_NODE
+          ? range.startContainer
+          : range.startContainer.parentElement;
+        const block = startEl && startEl.closest(BLOCK_SELECTOR);
+        if (!block || !els.article.contains(block)) return null;
+
+        const blockIndex = blocks.indexOf(block);
+        if (blockIndex < 0) return null;
+
+        // 计算选中内容在当前段落纯文本中的起始偏移，便于跨刷新精确还原
+        const preRange = document.createRange();
+        preRange.selectNodeContents(block);
+        preRange.setEnd(range.startContainer, range.startOffset);
+        const startOffset = preRange.toString().length;
+
+        return { blockIndex, selectedText: selectedText.slice(0, 120), rawMatch: sel.toString().trim(), startOffset };
+      }
+
+      function attachHighlightAndPin(block, bm, pin) {
+        const matchText = (bm.rawMatch || bm.selectedText || '').trim();
+        if (!matchText) {
+          block.classList.add('bookmark-host');
+          block.insertBefore(pin, block.firstChild);
+          return;
+        }
+
+        // 在段落文本节点中定位选中文字并高亮
+        const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, null);
+        const nodes = [];
+        let n;
+        let fullText = '';
+        while ((n = walker.nextNode())) {
+          nodes.push({ node: n, start: fullText.length, end: fullText.length + n.textContent.length });
+          fullText += n.textContent;
+        }
+
+        let matchIdx = -1;
+        if (typeof bm.startOffset === 'number' && bm.startOffset >= 0) {
+          const near = fullText.indexOf(matchText, Math.max(0, bm.startOffset - 10));
+          if (near !== -1 && near <= bm.startOffset + 20) matchIdx = near;
+        }
+        if (matchIdx === -1) matchIdx = fullText.indexOf(matchText);
+        if (matchIdx === -1 && matchText.length > 16) {
+          matchIdx = fullText.indexOf(matchText.slice(0, 16));
+        }
+
+        if (matchIdx === -1) {
+          block.classList.add('bookmark-host');
+          block.insertBefore(pin, block.firstChild);
+          return;
+        }
+
+        const matchLen = fullText.substr(matchIdx, matchText.length) === matchText ? matchText.length : Math.min(16, matchText.length);
+        const matchEnd = matchIdx + matchLen;
+        let pinInserted = false;
+
+        for (const info of nodes) {
+          const overlapStart = Math.max(matchIdx, info.start);
+          const overlapEnd = Math.min(matchEnd, info.end);
+          if (overlapStart >= overlapEnd) continue;
+
+          const localStart = overlapStart - info.start;
+          const localEnd = overlapEnd - info.start;
+          const range = document.createRange();
+          range.setStart(info.node, localStart);
+          range.setEnd(info.node, localEnd);
+
+          const mark = document.createElement('mark');
+          mark.className = 'bookmark-highlight';
+          try {
+            range.surroundContents(mark);
+            if (!pinInserted) {
+              mark.parentNode.insertBefore(pin, mark);
+              pinInserted = true;
+            }
+          } catch (_) {}
+        }
+
+        if (!pinInserted) {
+          block.classList.add('bookmark-host');
+          block.insertBefore(pin, block.firstChild);
+        }
+      }
+
+      function renderBookmarksOnArticle() {
+        // 先还原旧高亮与旧书签节点
+        els.article.querySelectorAll('.bookmark-pin').forEach(p => p.remove());
+        els.article.querySelectorAll('mark.bookmark-highlight').forEach(m => {
+          const parent = m.parentNode;
+          while (m.firstChild) parent.insertBefore(m.firstChild, m);
+          parent.removeChild(m);
+          parent.normalize();
+        });
+
+        const blocks = Array.from(els.article.querySelectorAll(BLOCK_SELECTOR));
+        blocks.forEach(b => b.classList.remove('bookmark-host'));
+
+        bmState.items.forEach(bm => {
+          let target = blocks[bm.blockIndex];
+          const searchKey = (bm.selectedText || bm.snippet || '').slice(0, 12);
+          if (!target || (searchKey && !target.textContent.includes(searchKey))) {
+            target = blocks.find(b => searchKey && b.textContent.includes(searchKey)) || target;
+          }
+          if (!target) return;
+
+          const pin = document.createElement('span');
+          pin.className = 'bookmark-pin' + (bm.comment ? ' has-comment' : '');
+          pin.title = bm.comment ? `${bm.comment}\n（单击用羽毛笔编辑）` : '⏸（单击可用羽毛笔写 Note）';
+          pin.innerHTML = `<span class="bm-label"></span>`;
+          const shortComment = bm.comment
+            ? (bm.comment.length > 8 ? bm.comment.slice(0, 8) + '…' : bm.comment)
+            : '⏸';
+          pin.querySelector('.bm-label').textContent = shortComment;
+
+          pin.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openPopover(bm, pin);
+          });
+
+          attachHighlightAndPin(target, bm, pin);
+        });
+      }
+
+      function findReadingBlockIndex(blocks) {
+        if (blocks.length === 0) return -1;
+        const targetY = window.innerHeight * 0.30;
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        blocks.forEach((el, idx) => {
+          const r = el.getBoundingClientRect();
+          if (r.height === 0) return;
+          if (r.bottom >= 70 && r.top <= window.innerHeight - 40) {
+            const dist = Math.abs(r.top - targetY);
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestIdx = idx;
+            }
+          }
+        });
+        return bestIdx;
+      }
+
+      window.placeQuillBookmark = function () {
+        const blocks = Array.from(els.article.querySelectorAll(BLOCK_SELECTOR));
+        const selInfo = getSelectionInArticle(blocks);
+
+        if (selInfo) {
+          const existing = bmState.items.find(
+            item => item.blockIndex === selInfo.blockIndex && item.selectedText === selInfo.selectedText
+          );
+          if (existing) {
+            renderBookmarksOnArticle();
+            const pin = blocks[selInfo.blockIndex].querySelector('.bookmark-pin');
+            if (pin) openPopover(existing, pin);
+            return;
+          }
+
+          const bm = {
+            id: `bm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            blockIndex: selInfo.blockIndex,
+            snippet: selInfo.selectedText,
+            selectedText: selInfo.selectedText,
+            rawMatch: selInfo.rawMatch,
+            startOffset: selInfo.startOffset,
+            comment: '',
+            updatedAt: Date.now()
+          };
+          bmState.items.push(bm);
+          saveBookmarks();
+          renderBookmarksOnArticle();
+          try { window.getSelection().removeAllRanges(); } catch (_) {}
+          showToast('已在选中文字处插上书签（单击可写 Note）');
+          return;
+        }
+
+        const idx = findReadingBlockIndex(blocks);
+        if (idx < 0 || !blocks[idx]) return;
+
+        const existing = bmState.items.find(item => item.blockIndex === idx && !item.selectedText);
+        if (existing) {
+          renderBookmarksOnArticle();
+          const pin = blocks[idx].querySelector('.bookmark-pin');
+          if (pin) openPopover(existing, pin);
+          return;
+        }
+
+        const snippet = blocks[idx].textContent.trim().replace(/\s+/g, ' ').slice(0, 60);
+        const bm = {
+          id: `bm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          blockIndex: idx,
+          snippet,
+          comment: '',
+          updatedAt: Date.now()
+        };
+        bmState.items.push(bm);
+        saveBookmarks();
+        renderBookmarksOnArticle();
+        showToast('未划选文字，已标在当前段（划选文字后点 🪶 可精确标到字上）');
+      };
+
+      async function saveCurrentComment() {
+        if (!editingId) return;
+        const bm = bmState.items.find(item => item.id === editingId);
+        if (!bm) return;
+        const comment = commentInput.value.trim();
+        bm.comment = comment;
+        bm.updatedAt = Date.now();
+        saveBookmarks();
+        renderBookmarksOnArticle();
+        closePopover();
+
+        if (comment) {
+          const logText = `[🔖 书签批注] ${comment}\n> 摘录：${bm.snippet || '（无摘录）'}`;
+          const res = await recordLog(logText);
+          showToast(res.savedToDisk ? `批注已保存并写入 ${res.dateStr}.txt 🪶` : '批注已保存并记入今日日志 🪶');
+        } else {
+          showToast('已更新书签 🔖');
+        }
+      }
+
+      quillBtn.addEventListener('click', () => window.placeQuillBookmark());
+      saveBtn.addEventListener('click', saveCurrentComment);
+      cancelBtn.addEventListener('click', closePopover);
+      removeBtn.addEventListener('click', () => {
+        if (!editingId || popover.classList.contains('crumpling')) return;
+        const targetId = editingId;
+        playPaperCrumpleSound();
+        popover.classList.add('crumpling');
+        setTimeout(() => {
+          bmState.items = bmState.items.filter(item => item.id !== targetId);
+          saveBookmarks();
+          renderBookmarksOnArticle();
+          closePopover();
+          showToast('已把这张羊皮纸揉成团扔掉啦');
+        }, 670);
+      });
+
+      commentInput.addEventListener('input', () => {
+        quillNib.classList.remove('dipping');
+        quillNib.classList.add('writing');
+        clearTimeout(writeAnimTimer);
+        writeAnimTimer = setTimeout(() => {
+          quillNib.classList.remove('writing');
+        }, 550);
+      });
+
+      commentInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closePopover();
+        } else if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          saveCurrentComment();
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (popover.classList.contains('open') && !popover.contains(e.target) && !e.target.closest('.bookmark-pin') && e.target !== quillBtn) {
+          closePopover();
+        }
+      });
+
+      loadBookmarks();
+      const origRenderForBm = renderContent;
+      renderContent = function (md, opts = {}) {
+        closePopover();
+        const res = origRenderForBm.apply(this, arguments);
+        const newHash = hashText(state.markdown);
+        if (bmState.contentHash !== newHash) {
+          bmState = { contentHash: newHash, items: [] };
+          saveBookmarks();
+        } else {
+          renderBookmarksOnArticle();
+        }
+        return res;
+      };
+    })();
 
     // 初始化
     loadSaved();
