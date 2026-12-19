@@ -41,7 +41,7 @@
 chmod +x macos/build-app.sh
 ./macos/build-app.sh
 ```
-脚本会在 `/Applications/` 生成一个零后台常驻的原生 **`Lean-Back Reader.app`**（带暖羊皮纸书签图标）。
+脚本会在 `/Applications/` 生成一个零后台常驻的原生 **`Lean-Back Reader.app`**（带暖光台灯图标）。
 如需配合 Apple 备忘录按日期归档，可在 macOS「快捷指令」中新建一个「运行 Shell 脚本」动作，调用：
 ```bash
 /usr/bin/osascript "/Applications/Lean-Back Reader.app/Contents/Resources/save-reader-log.applescript"
@@ -86,7 +86,7 @@ On macOS, run:
 chmod +x macos/build-app.sh
 ./macos/build-app.sh
 ```
-This builds a lightweight, zero-background `/Applications/Lean-Back Reader.app` with a custom warm parchment icon and bundled Apple Notes archival script.
+This builds a lightweight, zero-background `/Applications/Lean-Back Reader.app` with a custom warm desk lamp icon and bundled Apple Notes archival script.
 
 ---
 

@@ -2,4 +2,5 @@
 *.scpt
 *.icns
 *.png
+!macos/icon.png
 *.iconset/
